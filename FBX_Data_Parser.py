@@ -1,0 +1,73 @@
+import os
+import shutil
+import subprocess
+
+MAYA_BATCH = r"C:\Program Files\Autodesk\Maya2023\bin\mayabatch.exe"
+SCRIPT = r'process_data.py'
+DB = r'p:\AAA_Motion\db\AAA_repo.json'
+ROOT = r'P:/AAA_Motion'
+TAG = 'SLV'
+TYPE = 'fbx'
+ARCHIVE_ROOT = os.path.join(ROOT, 'ARCHIVE').replace('\\', '/')
+
+def collect_and_process_fbx(root: str, tag: str= 'SLV', filetype: str= 'fbx', archive_root: str= 'ARCHIVE'):
+    file_count = 0
+    all_files = []
+    arc_files = []
+    if not root:
+        return
+    if not os.path.exists(archive_root):
+        os.makedirs(archive_root, exist_ok=True)
+    if os.path.exists(root):
+        walk = os.walk(root)
+        for r, d, f in walk:
+            if tag.lower() in r.lower():
+                for _f in f:
+                    if tag.lower() in _f.lower() and _f.lower().endswith(filetype):
+                        if _f not in all_files:
+                            file_count += 1
+                            all_files.append(os.path.join(r, _f).replace('\\', '/'))
+                        else:
+                            # MOVE DUPLICATE TO ARCHIVE
+                            full_path = os.path.join(r, _f)
+                            full_path = full_path.replace('\\', '/')
+                            if archive_root in full_path:
+                                continue
+                            arch_path = full_path.replace(root, archive_root)
+                            arch_path = arch_path.replace('\\', '/')
+                            arc_files.append(arch_path)
+                            if not os.path.exists(os.path.dirname(arch_path)):
+                                os.makedirs(os.path.dirname(arch_path), exist_ok=True)
+                            if not os.path.exists(arch_path):
+                                shutil.copy2(full_path, arch_path)
+    print(f'Total Files: {file_count}')
+    if len(arc_files) > 0:
+        return all_files, archive_root
+    return all_files, None
+
+def run_maya_process(filename):
+    cmd = (
+        f"python(\"import sys; sys.path.append(r'{os.path.dirname(SCRIPT)}'); "
+        f"import process_data; process_data.main()\")"
+    )
+    args = [
+        MAYA_BATCH,
+        "-batch",
+        "-command", cmd,
+        filename,
+        DB
+    ]
+    print(f'running args: {args}')
+    subprocess.run(args, check=True)
+
+def main():
+    files, arc_path = collect_and_process_fbx(root=ROOT, tag=TAG, filetype=TYPE, archive_root=ARCHIVE_ROOT)
+    if files:
+        for f in files:
+            run_maya_process(f)
+    if arc_path:
+        shutil.make_archive(arc_path, 'gztar', ROOT)
+
+
+if __name__ == '__main__':
+    main()

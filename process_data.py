@@ -58,9 +58,11 @@ def process_file(filename=None, db=None):
         if not parents:
             children = cmds.listRelatives(obj, c=True) or []
             for child in children:
-                if cmds.objectType(child) == 'locator':
-                    characters.append(obj)
-
+                try:
+                    if cmds.objectType(child) == 'locator':
+                        characters.append(obj)
+                except Exception:
+                    pass
     # Store in DB
     jdb[filename] = {
         "count": len(characters),
@@ -69,7 +71,8 @@ def process_file(filename=None, db=None):
         "start": start_time,
         "end": end_time,
         "frames": total_time,
-        "seconds": seconds
+        "seconds": seconds,
+        "processed": False
     }
 
     with open(db, 'w') as d:

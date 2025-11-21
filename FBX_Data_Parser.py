@@ -41,6 +41,7 @@ def collect_and_process_fbx(root: str, tag: str= 'SLV', filetype: str= 'fbx', ar
                             if not os.path.exists(arch_path):
                                 shutil.copy2(full_path, arch_path)
     print(f'Total Files: {file_count}')
+    print(f'Archived Files: {len(arc_files)}')
     if len(arc_files) > 0:
         return all_files, archive_root
     return all_files, None
@@ -58,13 +59,22 @@ def run_maya_process(filename):
         DB
     ]
     print(f'running args: {args}')
-    subprocess.run(args, check=True)
+    try:
+        subprocess.run(args, check=True)
+        return 'Success'
+    except Exception as e:
+        return e
 
 def main():
     files, arc_path = collect_and_process_fbx(root=ROOT, tag=TAG, filetype=TYPE, archive_root=ARCHIVE_ROOT)
     if files:
         for f in files:
-            run_maya_process(f)
+            try:
+                success = run_maya_process(f)
+                print(success)
+            except Exception as e:
+                print(f'FAILURE: {e}')
+                continue
     if arc_path:
         shutil.make_archive(arc_path, 'gztar', ROOT)
 

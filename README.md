@@ -7,6 +7,8 @@ Currently, utilizes 2 python files.  The first file _FBX_Data_Parser.py_ handles
   - main(): activates _collect_andprocess_fbx()_ function with in formation set in the variables up top.
   - collect_and_process_fbx(): This process goes through the folder structure and identifies FBX files and duplicates and saves them into one of two lists.  Files that are saved in all_files get processed.  If a file already exists in all_files it gets saved in arc_files for later archival.
   - run_maya_process(): This is the function that parses through the files in all_files and runs the process_data.py script that runs in a mayabatch.exe subprocess.
+  - archive_files(): Creates a .tar file of any duplicated files
+  - convert_json_to_csv(): This is the function that creates the CSV File
 - *process_data.py*:
   - Only runs one command, _process_file()_.  This is a Maya script that does the following:
     - checks to make sure that the json database exists

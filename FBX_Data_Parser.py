@@ -1,6 +1,8 @@
+import json
 import os
 import shutil
 import subprocess
+import csv
 
 MAYA_BATCH = r"C:\Program Files\Autodesk\Maya2023\bin\mayabatch.exe"
 SCRIPT = r'process_data.py'
@@ -9,7 +11,7 @@ ROOT = r'P:/AAA_Motion'
 TAG = 'SLV'
 TYPE = 'fbx'
 ARCHIVE_ROOT = os.path.join(ROOT, 'ARCHIVE').replace('\\', '/')
-print(f'ARCHIVE_ROOT: {ARCHIVE_ROOT}')
+CSV_NAME = 'AAA_Repository_breakdown.csv'
 
 def collect_and_process_fbx(root: str, tag: str= 'SLV', filetype: str= 'fbx', archive_root: str= 'ARCHIVE'):
     file_count = 0
@@ -73,6 +75,21 @@ def run_maya_process(filename):
     except Exception as e:
         return e
 
+def archive_files(archive_path: str):
+    if archive_path:
+        shutil.make_archive(archive_path, 'gztar', ROOT)
+
+def convert_json_to_csv(jfile, cfile):
+    try:
+        data = json.load(open(jfile))
+        with open(cfile, 'w', newline="") as f:
+            w = csv.DictWriter(f, data[0].keys())
+            w.writeheader()
+            w.writerow(data)
+            return True
+    except Exception as e:
+        return False
+
 def main():
     files, arc_path = collect_and_process_fbx(root=ROOT, tag=TAG, filetype=TYPE, archive_root=ARCHIVE_ROOT)
     if files:
@@ -83,8 +100,20 @@ def main():
             except Exception as e:
                 print(f'FAILURE: {e}')
                 continue
+
+    # Convert data to CSV
+    csv_path = os.path.join(ROOT, 'csv')
+    if not os.path.exists(csv_path):
+        os.makedirs(csv_path)
+    csv_file = os.path.join(csv_path, CSV_NAME)
+    csv_success = convert_json_to_csv(DB, csv_file)
+    if csv_success:
+        print(f'{CSV_NAME} has been created!')
+    else:
+        print('CSV may have failed.  Womp womp.')
+
     if arc_path:
-        shutil.make_archive(arc_path, 'gztar', ROOT)
+        archive_files(arc_path)
 
 
 if __name__ == '__main__':

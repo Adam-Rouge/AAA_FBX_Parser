@@ -43,15 +43,32 @@ def process_file(filename=None, db=None):
     cmds.file(filename, o=True, f=True)
 
     fps = cmds.currentUnit(q=True, time=True)
+    fps_list = {
+        "game": 15,
+        "film": 24,
+        "pal": 25,
+        "ntsc": 30,
+        "show": 48,
+        "palf": 50,
+        "ntscf": 60
+    }
+    if 'fps' in fps:
+        fps = float(str(fps).strip('fps'))
+    elif fps in fps_list.keys():
+        fps = float(fps_list.get(fps))
+    else:
+        fps = None
+
     start_time = cmds.playbackOptions(q=True, minTime=True)
     end_time = cmds.playbackOptions(q=True, maxTime=True)
 
     total_time = float(end_time) - float(start_time)
-    fps_val = float(fps.strip("fps")) if fps.endswith("fps") else None
+    fps_val = fps
     seconds = total_time / fps_val if fps_val else None
 
     characters = []
     objects = cmds.ls(type="transform")
+    processed = False
 
     for obj in objects:
         parents = cmds.listRelatives(obj, ap=True)
@@ -63,6 +80,8 @@ def process_file(filename=None, db=None):
                         characters.append(obj)
                 except Exception:
                     pass
+    if len(characters) > 0 and fps and start_time and end_time and total_time and seconds:
+        processed = True
     # Store in DB
     jdb[filename] = {
         "count": len(characters),
@@ -72,7 +91,7 @@ def process_file(filename=None, db=None):
         "end": end_time,
         "frames": total_time,
         "seconds": seconds,
-        "processed": False
+        "processed": processed
     }
 
     with open(db, 'w') as d:

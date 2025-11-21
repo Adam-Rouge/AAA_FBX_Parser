@@ -9,6 +9,7 @@ ROOT = r'P:/AAA_Motion'
 TAG = 'SLV'
 TYPE = 'fbx'
 ARCHIVE_ROOT = os.path.join(ROOT, 'ARCHIVE').replace('\\', '/')
+print(f'ARCHIVE_ROOT: {ARCHIVE_ROOT}')
 
 def collect_and_process_fbx(root: str, tag: str= 'SLV', filetype: str= 'fbx', archive_root: str= 'ARCHIVE'):
     file_count = 0
@@ -19,27 +20,34 @@ def collect_and_process_fbx(root: str, tag: str= 'SLV', filetype: str= 'fbx', ar
     if not os.path.exists(archive_root):
         os.makedirs(archive_root, exist_ok=True)
     if os.path.exists(root):
+        print(f'ROOT: {root}')
         walk = os.walk(root)
         for r, d, f in walk:
             if tag.lower() in r.lower():
                 for _f in f:
-                    if tag.lower() in _f.lower() and _f.lower().endswith(filetype):
+                    if tag.lower() in _f.lower() and _f.lower().endswith(filetype.lower()):
                         if _f not in all_files:
                             file_count += 1
-                            all_files.append(os.path.join(r, _f).replace('\\', '/'))
+                            append_path = os.path.join(r, _f).replace('\\', '/')
+                            print(f'APPEND PATH: {append_path}')
+                            all_files.append(append_path)
                         else:
+                            print(f'DUPLICATE DETECTED: {_f}')
                             # MOVE DUPLICATE TO ARCHIVE
-                            full_path = os.path.join(r, _f)
-                            full_path = full_path.replace('\\', '/')
+                            full_path = os.path.join(r, _f).replace('\\', '/')
                             if archive_root in full_path:
+                                print(f'FILE APREADY IN ARCHIVE: {full_path}.  Skipping...')
                                 continue
                             arch_path = full_path.replace(root, archive_root)
                             arch_path = arch_path.replace('\\', '/')
+                            print(f'ARC PATH added to arc_files: {arch_path}')
                             arc_files.append(arch_path)
                             if not os.path.exists(os.path.dirname(arch_path)):
+                                print(f'Path not found.  Creating {os.path.dirname(arch_path)}...')
                                 os.makedirs(os.path.dirname(arch_path), exist_ok=True)
                             if not os.path.exists(arch_path):
-                                shutil.copy2(full_path, arch_path)
+                                print(f'FIle not found in archive.  Moving {full_path} to {arch_path}')
+                                shutil.move(full_path, arch_path)
     print(f'Total Files: {file_count}')
     print(f'Archived Files: {len(arc_files)}')
     if len(arc_files) > 0:

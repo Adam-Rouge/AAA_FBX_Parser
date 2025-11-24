@@ -82,12 +82,19 @@ def archive_files(archive_path: str):
 def convert_json_to_csv(jfile, cfile):
     try:
         data = json.load(open(jfile))
-        with open(cfile, 'w', newline="") as f:
-            w = csv.DictWriter(f, data[0].keys())
+
+        rows = []
+        for k, v in data.items():
+            v = dict(v)       # copy
+            v["file"] = k     # move the key into the row
+            rows.append(v)
+
+        with open(cfile, "w", newline="") as f:
+            w = csv.DictWriter(f, rows[0].keys())
             w.writeheader()
-            w.writerow(data)
-            return True
-    except Exception as e:
+            w.writerows(rows)
+        return True
+    except Exception:
         return False
 
 def main():
